@@ -27,7 +27,7 @@ flowchart TB
     subgraph SRV[homeserver: Ubuntu Server 24.04]
         direction TB
         SSH[OpenSSH :22]
-        SMB[Samba :445<br/>Gallery share]
+        SMB[Samba :445<br/>Gallery + files shares]
         subgraph DOCKER[Docker]
             CASA[CasaOS :80]
             PP[PhotoPrism :2342]
@@ -87,7 +87,7 @@ Secrets are never committed. Each service keeps its passwords in a `.env` file t
 - [x] Samba file share for macOS and Windows
 - [x] Docker and CasaOS
 - [x] Fixed server address with a DHCP reservation on the mesh network
-- [ ] PhotoPrism photo library
+- [x] PhotoPrism photo library
 - [ ] RAM upgrade to 8 GB (dual channel)
 - [ ] Manage every service with Docker Compose files from this repo
 - [ ] Harden SSH (key-only login), firewall with `ufw`, `fail2ban`
