@@ -1,0 +1,14 @@
+# /etc/netplan/00-installer-config.yaml (sanitized)
+# Addressing is DHCP. The router holds a reservation for this host.
+network:
+  version: 2
+  ethernets:
+    eno1:
+      dhcp4: true
+      optional: true   # don't block boot waiting for a cable
+  wifis:
+    wlo1:
+      dhcp4: true
+      access-points:
+        "<SSID>":
+          password: "<WIFI_PASSWORD>"

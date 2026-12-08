@@ -1,0 +1,99 @@
+# Homelab
+
+A self-hosted home server built from a repurposed 2012 laptop. I use it to run my own photo library, network file sharing, and other services in place of paid cloud storage, and as a place to practice Linux administration, networking, and containers.
+
+This repo is the documentation and configuration for that server: what it runs, how it is wired together, the decisions behind it, and the problems I solved along the way.
+
+## At a glance
+
+| | |
+|---|---|
+| **Host** | HP Pavilion g7 laptop (AMD A8-4500M, 4 cores, 4 GB DDR3, 640 GB HDD) |
+| **OS** | Ubuntu Server 24.04 LTS (headless, managed over SSH) |
+| **Platform** | Docker, managed through CasaOS |
+| **Network** | TP-Link Deco mesh, LAN `192.168.68.0/22`, server on a DHCP reservation |
+| **Services** | PhotoPrism (photo library), Samba (SMB file share), CasaOS (dashboard) |
+| **Clients** | macOS laptop, Windows 10 desktop |
+
+## Architecture
+
+```mermaid
+flowchart TB
+    ISP[ISP gateway<br/>bridge mode] --> DECO[TP-Link Deco mesh<br/>router, DHCP, Wi-Fi<br/>192.168.68.0/22]
+    DECO -- Wi-Fi --> SRV
+    DECO -- Wi-Fi --> MAC[MacBook Air<br/>admin workstation]
+    DECO --> PC[Windows desktop]
+
+    subgraph SRV[homeserver: Ubuntu Server 24.04]
+        direction TB
+        SSH[OpenSSH :22]
+        SMB[Samba :445<br/>Gallery share]
+        subgraph DOCKER[Docker]
+            CASA[CasaOS :80]
+            PP[PhotoPrism :2342]
+        end
+        DISK[(640 GB HDD<br/>/DATA)]
+        SMB --> DISK
+        PP --> DISK
+    end
+
+    MAC -. SSH .-> SSH
+    MAC -. SMB .-> SMB
+    MAC -. HTTP .-> PP
+```
+
+## Services
+
+| Service | Purpose | How it runs | Port |
+|---|---|---|---|
+| [PhotoPrism](compose/photoprism/) | Self-hosted photo library (Google Photos alternative) | Docker container | 2342 |
+| Samba | Network file share for photos and files, visible in Finder and Windows Explorer | systemd service | 445 |
+| CasaOS | Web dashboard for managing containers | Docker | 80 |
+| OpenSSH | Remote administration | systemd service | 22 |
+
+## What this project demonstrates
+
+- **Linux administration:** installing and running a headless Ubuntu Server, systemd services, users and permissions, power management (keeping a laptop running with the lid closed).
+- **Networking:** IP addressing and DHCP reservations, netplan, scanning the network with `nmap`, diagnosing routing conflicts, moving the server to a new mesh network.
+- **File services:** Samba shares for macOS and Windows clients, including Samba's separate password database.
+- **Containers:** running services in Docker and keeping their configuration in version control.
+- **Capacity planning:** choosing software to fit 4 GB of RAM, and planning hardware upgrades based on measured bottlenecks.
+- **Documentation:** decision records and a troubleshooting log, written the way I would for a team.
+
+## Documentation
+
+- [Hardware and upgrade plan](docs/hardware.md)
+- [Network](docs/network.md)
+- [Troubleshooting log](docs/troubleshooting.md): real problems I hit and how I fixed them
+- Decision records
+  - [001: PhotoPrism over Immich](docs/decisions/001-photoprism-over-immich.md)
+  - [002: DHCP reservation instead of a static IP](docs/decisions/002-dhcp-reservation.md)
+
+## Repository layout
+
+```
+compose/      Docker Compose files, one folder per service
+config/       Sanitized system configs (netplan, Samba)
+docs/         Hardware, network, troubleshooting, decision records
+scripts/      Helper scripts (health check, exporting CasaOS app configs)
+```
+
+Secrets are never committed. Each service keeps its passwords in a `.env` file that is ignored by git, with a `.env.example` showing the variables it needs.
+
+## Roadmap
+
+- [x] Install Ubuntu Server 24.04 on repurposed laptop
+- [x] SSH administration from a separate workstation
+- [x] Samba file share for macOS and Windows
+- [x] Docker and CasaOS
+- [x] Fixed server address with a DHCP reservation on the mesh network
+- [ ] PhotoPrism photo library
+- [ ] RAM upgrade to 8 GB (dual channel)
+- [ ] Manage every service with Docker Compose files from this repo
+- [ ] Harden SSH (key-only login), firewall with `ufw`, `fail2ban`
+- [ ] Secure remote access with Tailscale or WireGuard
+- [ ] Monitoring with Uptime Kuma, then Prometheus and Grafana
+- [ ] Automated, tested backups with restic
+- [ ] Reverse proxy with HTTPS (Caddy) on a custom domain
+- [ ] Ansible playbook that rebuilds the server from scratch
+- [ ] SSD upgrade (clone HDD to 1 TB SATA SSD)

@@ -1,0 +1,43 @@
+# Troubleshooting log
+
+Real problems I ran into while building this server, what caused them, and how I fixed them.
+
+## Bootable USB would not flash on Windows
+
+- **Symptom:** balenaEtcher failed to write the Ubuntu Server ISO.
+- **Fix:** moved the ISO and Etcher into Documents and ran Etcher as administrator.
+- **Then:** the laptop would not boot the USB until I disabled Secure Boot and switched to UEFI boot mode in the BIOS.
+
+## Wi-Fi interface missing after install
+
+- **Symptom:** `wlo1` did not appear in `ip addr` after installing Ubuntu, so the server could only use Ethernet.
+- **Cause:** likely the laptop's hardware wireless toggle.
+- **Outcome:** the interface came up after a reboot and has been stable since.
+
+## Samba rejected the correct Linux password
+
+- **Symptom:** connecting to the SMB share from macOS failed with my Ubuntu password.
+- **Cause:** Samba keeps its own password database, separate from `/etc/shadow`.
+- **Fix:** `sudo smbpasswd -a <user>` to add the user to Samba's database.
+
+## Conflicting default routes in netplan
+
+- **Symptom:** `netplan apply` warned about conflicting default routes, and networking was unreliable.
+- **Cause:** both the Ethernet and Wi-Fi sections of the netplan file had their own `routes:` block with a default gateway.
+- **Fix:** keep the default route on only one interface. Later replaced static addressing entirely with a DHCP reservation ([decision 002](decisions/002-dhcp-reservation.md)).
+
+## Commands ran on the wrong machine
+
+- **Symptom:** after pasting several lines into a terminal, `sudo nano` opened on my Mac instead of the server.
+- **Cause:** the first line was `ssh`, and the rest of the pasted lines ran locally before the SSH session started.
+- **Lesson:** connect first, confirm the prompt shows the server's hostname, then run commands.
+
+## Server moved to a new network
+
+- **Symptom:** after the home network moved to a TP-Link Deco mesh, the server's old static IPs on `10.0.0.x` no longer worked.
+- **Fix:** switched netplan to DHCP, found the server's new address with `nmap -sn`, and created a DHCP reservation on the Deco so the address stays fixed.
+
+## `arp -a` did not show the server
+
+- **Cause:** `arp -a` only lists hosts the machine has recently talked to.
+- **Fix:** use `nmap -sn <subnet>` to actively scan for live hosts.

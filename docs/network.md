@@ -1,0 +1,42 @@
+# Network
+
+## Topology
+
+```
+ISP gateway (bridge mode)
+   |
+TP-Link Deco mesh (2 nodes) -- routing, DHCP, Wi-Fi
+   |   LAN: 192.168.68.0/22
+   |
+   +-- homeserver        192.168.68.50  (Wi-Fi, DHCP reservation)
+   +-- MacBook Air       DHCP           (admin workstation)
+   +-- Windows desktop   DHCP
+```
+
+The ISP gateway is in bridge mode so the Deco mesh is the only router. This avoids double NAT and puts every device on one subnet.
+
+## Server addressing
+
+The server gets its address from DHCP, and the Deco has a reservation that always hands it `192.168.68.50`. See [decision 002](decisions/002-dhcp-reservation.md) for why this replaced a static IP in netplan.
+
+Sanitized netplan config: [`config/netplan/00-installer-config.yaml`](../config/netplan/00-installer-config.yaml).
+
+## Exposed services (LAN only)
+
+| Port | Service |
+|---|---|
+| 22 | SSH |
+| 80 | CasaOS dashboard |
+| 445 | Samba |
+| 2342 | PhotoPrism |
+
+Nothing is port-forwarded to the internet. Remote access is planned through Tailscale or WireGuard rather than opening ports.
+
+## Useful commands
+
+```bash
+nmap -sn 192.168.68.0/22   # find live hosts on the LAN
+ip -4 addr                 # show IPv4 addresses on the server
+ss -tulpn                  # show listening ports and the process behind each
+sudo netplan try           # test a netplan change with automatic rollback
+```
