@@ -1,0 +1,6 @@
+.env
+*.env
+!.env.example
+casaos-export/
+*.key
+*.pem
