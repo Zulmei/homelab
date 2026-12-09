@@ -11,6 +11,8 @@ How the server is locked down, and how to check that it still is.
 
 Why these choices: [decision 003](decisions/003-ssh-keys-and-lan-firewall.md).
 
+> **Note:** ports published by Docker (PhotoPrism's 2342) are opened by Docker's own iptables rules and are not filtered by ufw. The ufw rule for 2342 documents intent only; see [docker-compose.md](docker-compose.md#ports-and-the-firewall).
+
 ## How it was rolled out without a lockout
 
 1. Kept one SSH session open the whole time, and tested every change from a second terminal before closing anything. The laptop's own keyboard and screen were the last resort.

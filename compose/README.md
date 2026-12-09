@@ -1,12 +1,14 @@
 # Compose files
 
-One folder per service. Each folder has a `docker-compose.yml` and a `.env.example`. Copy `.env.example` to `.env` on the server and fill in real values; `.env` is ignored by git.
+One folder per service. Each folder has a `docker-compose.yml` and a `.env.example`. On the server, the repo is cloned to `~/homelab`; copy `.env.example` to `.env` and fill in real values. `.env` is ignored by git.
 
 ```bash
-cd compose/photoprism
-cp .env.example .env && nano .env
-docker compose up -d
-docker compose logs -f
+cd ~/homelab/compose/photoprism
+cp .env.example .env && chmod 600 .env && nano .env
+sudo docker compose up -d
+sudo docker compose logs -f
 ```
 
-Apps installed through CasaOS already run from compose files under `/var/lib/casaos/apps/`. [`scripts/export-casaos-apps.sh`](../scripts/export-casaos-apps.sh) copies them here so they can be reviewed, stripped of secrets, and committed.
+How the apps were moved off CasaOS, and how ports interact with the firewall: [docs/docker-compose.md](../docs/docker-compose.md).
+
+[`scripts/export-casaos-apps.sh`](../scripts/export-casaos-apps.sh) copies any app still installed through CasaOS (from `/var/lib/casaos/apps/`) into `./casaos-export/` with secrets redacted, as a starting point for a new folder here.

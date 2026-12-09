@@ -10,7 +10,7 @@ This repo is the documentation and configuration for that server: what it runs, 
 |---|---|
 | **Host** | HP Pavilion g7 laptop (AMD A8-4500M, 4 cores, 4 GB DDR3, 640 GB HDD) |
 | **OS** | Ubuntu Server 24.04 LTS (headless, managed over SSH) |
-| **Platform** | Docker, managed through CasaOS |
+| **Platform** | Docker, every app defined in Docker Compose files in this repo |
 | **Network** | TP-Link Deco mesh, LAN `192.168.68.0/22`, server on a DHCP reservation |
 | **Remote access** | Tailscale (WireGuard mesh VPN), no ports open on the router |
 | **Services** | PhotoPrism (photo library), Samba (SMB file share), CasaOS (dashboard) |
@@ -51,9 +51,9 @@ flowchart TB
 
 | Service | Purpose | How it runs | Port |
 |---|---|---|---|
-| [PhotoPrism](compose/photoprism/) | Self-hosted photo library (Google Photos alternative) | Docker container | 2342 |
+| [PhotoPrism](compose/photoprism/) | Self-hosted photo library (Google Photos alternative) | Docker Compose, pinned image | 2342 |
 | Samba | Network file share for photos and files, visible in Finder and Windows Explorer | systemd service | 445 |
-| CasaOS | Web dashboard for managing containers | Docker | 80 |
+| CasaOS | Web dashboard (no longer manages apps) | Docker | 80 |
 | OpenSSH | Remote administration (key-only) | systemd service | 22 |
 | Tailscale | Private remote access to all of the above from anywhere | systemd service | none opened |
 
@@ -64,7 +64,7 @@ flowchart TB
 - **Remote access:** a WireGuard-based Tailscale tailnet with zero open router ports, identity-based (zero trust) access, and a firewall rule scoped to the VPN interface.
 - **Networking:** IP addressing and DHCP reservations, netplan, scanning the network with `nmap`, diagnosing routing conflicts, moving the server to a new mesh network.
 - **File services:** Samba shares for macOS and Windows clients, including Samba's separate password database.
-- **Containers:** running services in Docker and keeping their configuration in version control.
+- **Containers:** migrating an app from CasaOS to Docker Compose files in git with no data loss (inventory, backup, pinned versions, verified cutover), and knowing that Docker-published ports bypass ufw.
 - **Capacity planning:** choosing software to fit 4 GB of RAM, and planning hardware upgrades based on measured bottlenecks.
 - **Documentation:** decision records and a troubleshooting log, written the way I would for a team.
 
@@ -74,12 +74,14 @@ flowchart TB
 - [Network](docs/network.md)
 - [Security baseline](docs/security.md): key-only SSH, ufw firewall, fail2ban
 - [Remote access](docs/remote-access.md): Tailscale, no port forwarding
+- [Docker Compose](docs/docker-compose.md): how apps run from this repo, the CasaOS migration, ports vs. ufw
 - [Troubleshooting log](docs/troubleshooting.md): real problems I hit and how I fixed them
 - Decision records
   - [001: PhotoPrism over Immich](docs/decisions/001-photoprism-over-immich.md)
   - [002: DHCP reservation instead of a static IP](docs/decisions/002-dhcp-reservation.md)
   - [003: Key-only SSH and a LAN-only firewall](docs/decisions/003-ssh-keys-and-lan-firewall.md)
   - [004: Tailscale for remote access, no port forwarding](docs/decisions/004-tailscale-remote-access.md)
+  - [005: Docker Compose files in git instead of CasaOS-managed apps](docs/decisions/005-docker-compose-over-casaos.md)
 
 ## Repository layout
 
@@ -101,7 +103,7 @@ Secrets are never committed. Each service keeps its passwords in a `.env` file t
 - [x] Fixed server address with a DHCP reservation on the mesh network
 - [x] PhotoPrism photo library
 - [ ] RAM upgrade to 8 GB (dual channel)
-- [ ] Manage every service with Docker Compose files from this repo
+- [x] Manage every service with Docker Compose files from this repo ([details](docs/docker-compose.md))
 - [x] Harden SSH (key-only login), firewall with `ufw`, `fail2ban` ([details](docs/security.md))
 - [x] Secure remote access with Tailscale, no open ports ([details](docs/remote-access.md))
 - [ ] Monitoring with Uptime Kuma, then Prometheus and Grafana
