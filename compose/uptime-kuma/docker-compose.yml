@@ -1,0 +1,23 @@
+# Uptime Kuma: uptime monitoring and alerts for the homelab
+# Checks PhotoPrism, SSH, Samba, CasaOS and the host itself, keeps uptime history,
+# and sends alerts when something goes down.
+# Usage: cp .env.example .env, edit it, then: sudo docker compose up -d
+name: uptime-kuma
+
+services:
+  uptime-kuma:
+    # "slim" = no bundled MariaDB/Chromium; SQLite is plenty for a handful of monitors.
+    image: louislam/uptime-kuma:${UPTIME_KUMA_TAG:-2.5.13-slim}   # pinned; bump on purpose
+    container_name: uptime-kuma
+    restart: unless-stopped
+    # Host networking instead of a published port, on purpose:
+    #  - ufw filters host-network ports (Docker-published ports bypass ufw),
+    #    so access to the dashboard follows the same LAN + Tailscale rules as everything else.
+    #  - monitors can reach the host's own services on 127.0.0.1 (SSH, Samba, CasaOS, PhotoPrism).
+    network_mode: host
+    environment:
+      UPTIME_KUMA_PORT: ${UPTIME_KUMA_PORT:-3001}
+      TZ: ${TZ:-Etc/UTC}
+    volumes:
+      - ${DATA_PATH:-/DATA/AppData/uptime-kuma}:/app/data   # SQLite DB, settings, history
+    mem_limit: 384m   # 4 GB host; Kuma normally sits around 100-150 MB
