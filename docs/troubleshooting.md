@@ -41,3 +41,9 @@ Real problems I ran into while building this server, what caused them, and how I
 
 - **Cause:** `arp -a` only lists hosts the machine has recently talked to.
 - **Fix:** use `nmap -sn <subnet>` to actively scan for live hosts.
+
+## Old IP address still on Wi-Fi after the network move
+
+- **Symptom:** the login banner showed two addresses on `wlo1`: the reserved `192.168.68.50` and the old `10.0.0.40`.
+- **Cause:** neither netplan file mentioned `10.0.0.40` any more. The address was left over in memory from the old static config.
+- **Fix:** checked the config was valid with `sudo netplan generate`, then rebooted (together with pending updates). Afterwards `ip -4 addr show wlo1` showed only `192.168.68.50`.
