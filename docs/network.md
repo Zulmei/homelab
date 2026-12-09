@@ -23,11 +23,13 @@ Sanitized netplan config: [`config/netplan/00-installer-config.yaml`](../config/
 
 ## Exposed services (LAN only)
 
+The `ufw` firewall denies all inbound traffic except these ports, and only from `192.168.68.0/22`. See [security.md](security.md).
+
 | Port | Service |
 |---|---|
 | 22 | SSH |
 | 80 | CasaOS dashboard |
-| 445 | Samba |
+| 137-139, 445 | Samba |
 | 2342 | PhotoPrism |
 
 Nothing is port-forwarded to the internet. Remote access is planned through Tailscale or WireGuard rather than opening ports.
