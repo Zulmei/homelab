@@ -5,13 +5,13 @@ How the server is locked down, and how to check that it still is.
 | Layer | What it does | Config |
 |---|---|---|
 | SSH key-only login | Passwords and root logins are refused; only my user, with my Mac's key, can log in | [`config/ssh/00-hardening.conf`](../config/ssh/00-hardening.conf) |
-| ufw firewall | Inbound traffic is denied unless it is one of four services, from the home LAN | [`config/ufw/rules.sh`](../config/ufw/rules.sh) |
+| ufw firewall | Inbound traffic is denied unless it is one of the listed services, from the home LAN | [`config/ufw/rules.sh`](../config/ufw/rules.sh) |
 | fail2ban | Bans an address for an hour after repeated failed SSH logins | [`config/fail2ban/jail.local`](../config/fail2ban/jail.local) |
 | Tailscale | Remote access over WireGuard with no open router ports; ufw trusts only the `tailscale0` interface beyond the LAN | [remote-access.md](remote-access.md) |
 
 Why these choices: [decision 003](decisions/003-ssh-keys-and-lan-firewall.md).
 
-> **Note:** ports published by Docker (PhotoPrism's 2342) are opened by Docker's own iptables rules and are not filtered by ufw. The ufw rule for 2342 documents intent only; see [docker-compose.md](docker-compose.md#ports-and-the-firewall).
+> **Note:** ports published by Docker (PhotoPrism's 2342) are opened by Docker's own iptables rules and are not filtered by ufw. The ufw rule for 2342 documents intent only; see [docker-compose.md](docker-compose.md#ports-and-the-firewall). Uptime Kuma uses host networking instead, so its port 3001 *is* filtered by ufw ([monitoring.md](monitoring.md)).
 
 ## How it was rolled out without a lockout
 

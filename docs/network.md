@@ -35,6 +35,7 @@ The `ufw` firewall denies all inbound traffic except these ports, and only from 
 | 80 | CasaOS dashboard |
 | 137-139, 445 | Samba |
 | 2342 | PhotoPrism |
+| 3001 | Uptime Kuma (monitoring) |
 
 Nothing is port-forwarded to the internet. Remote access goes through Tailscale instead: ufw also allows any inbound traffic on the `tailscale0` interface, which only carries traffic from my own logged-in devices. See [remote-access.md](remote-access.md).
 

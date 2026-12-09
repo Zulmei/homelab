@@ -13,7 +13,7 @@ This repo is the documentation and configuration for that server: what it runs, 
 | **Platform** | Docker, every app defined in Docker Compose files in this repo |
 | **Network** | TP-Link Deco mesh, LAN `192.168.68.0/22`, server on a DHCP reservation |
 | **Remote access** | Tailscale (WireGuard mesh VPN), no ports open on the router |
-| **Services** | PhotoPrism (photo library), Samba (SMB file share), CasaOS (dashboard) |
+| **Services** | PhotoPrism (photo library), Samba (SMB file share), Uptime Kuma (monitoring), CasaOS (dashboard) |
 | **Clients** | macOS laptop, Windows 10 desktop |
 
 ## Architecture
@@ -33,7 +33,12 @@ flowchart TB
         subgraph DOCKER[Docker]
             CASA[CasaOS :80]
             PP[PhotoPrism :2342]
+            KUMA[Uptime Kuma :3001<br/>host network]
         end
+        KUMA -. checks .-> SSH
+        KUMA -. checks .-> SMB
+        KUMA -. checks .-> PP
+        KUMA -. checks .-> CASA
         DISK[(640 GB HDD<br/>/DATA)]
         SMB --> DISK
         PP --> DISK
@@ -45,6 +50,7 @@ flowchart TB
     MAC -. SSH .-> SSH
     MAC -. SMB .-> SMB
     MAC -. HTTP .-> PP
+    KUMA -- alerts --> PHONE[Phone<br/>ntfy push]
 ```
 
 ## Services
@@ -53,6 +59,7 @@ flowchart TB
 |---|---|---|---|
 | [PhotoPrism](compose/photoprism/) | Self-hosted photo library (Google Photos alternative) | Docker Compose, pinned image | 2342 |
 | Samba | Network file share for photos and files, visible in Finder and Windows Explorer | systemd service | 445 |
+| [Uptime Kuma](compose/uptime-kuma/) | Monitors every service, phone alerts when one goes down | Docker Compose, host network, pinned image | 3001 |
 | CasaOS | Web dashboard (no longer manages apps) | Docker | 80 |
 | OpenSSH | Remote administration (key-only) | systemd service | 22 |
 | Tailscale | Private remote access to all of the above from anywhere | systemd service | none opened |
@@ -65,6 +72,7 @@ flowchart TB
 - **Networking:** IP addressing and DHCP reservations, netplan, scanning the network with `nmap`, diagnosing routing conflicts, moving the server to a new mesh network.
 - **File services:** Samba shares for macOS and Windows clients, including Samba's separate password database.
 - **Containers:** migrating an app from CasaOS to Docker Compose files in git with no data loss (inventory, backup, pinned versions, verified cutover), and knowing that Docker-published ports bypass ufw.
+- **Monitoring and alerting:** Uptime Kuma checks every service each minute and pushes phone alerts, proven with a deliberate outage drill rather than only a test button.
 - **Capacity planning:** choosing software to fit 4 GB of RAM, and planning hardware upgrades based on measured bottlenecks.
 - **Documentation:** decision records and a troubleshooting log, written the way I would for a team.
 
@@ -75,6 +83,7 @@ flowchart TB
 - [Security baseline](docs/security.md): key-only SSH, ufw firewall, fail2ban
 - [Remote access](docs/remote-access.md): Tailscale, no port forwarding
 - [Docker Compose](docs/docker-compose.md): how apps run from this repo, the CasaOS migration, ports vs. ufw
+- [Monitoring](docs/monitoring.md): Uptime Kuma, phone alerts, outage drill
 - [Troubleshooting log](docs/troubleshooting.md): real problems I hit and how I fixed them
 - Decision records
   - [001: PhotoPrism over Immich](docs/decisions/001-photoprism-over-immich.md)
@@ -82,6 +91,7 @@ flowchart TB
   - [003: Key-only SSH and a LAN-only firewall](docs/decisions/003-ssh-keys-and-lan-firewall.md)
   - [004: Tailscale for remote access, no port forwarding](docs/decisions/004-tailscale-remote-access.md)
   - [005: Docker Compose files in git instead of CasaOS-managed apps](docs/decisions/005-docker-compose-over-casaos.md)
+  - [006: Uptime Kuma first, on host networking](docs/decisions/006-uptime-kuma-monitoring.md)
 
 ## Repository layout
 
@@ -106,7 +116,8 @@ Secrets are never committed. Each service keeps its passwords in a `.env` file t
 - [x] Manage every service with Docker Compose files from this repo ([details](docs/docker-compose.md))
 - [x] Harden SSH (key-only login), firewall with `ufw`, `fail2ban` ([details](docs/security.md))
 - [x] Secure remote access with Tailscale, no open ports ([details](docs/remote-access.md))
-- [ ] Monitoring with Uptime Kuma, then Prometheus and Grafana
+- [x] Uptime monitoring and phone alerts with Uptime Kuma ([details](docs/monitoring.md))
+- [ ] Metrics with Prometheus and Grafana; an off-box check that alerts if the whole server goes down
 - [ ] Automated, tested backups with restic
 - [ ] Reverse proxy with HTTPS (Caddy) on a custom domain
 - [ ] Ansible playbook that rebuilds the server from scratch
