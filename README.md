@@ -12,6 +12,7 @@ This repo is the documentation and configuration for that server: what it runs, 
 | **OS** | Ubuntu Server 24.04 LTS (headless, managed over SSH) |
 | **Platform** | Docker, managed through CasaOS |
 | **Network** | TP-Link Deco mesh, LAN `192.168.68.0/22`, server on a DHCP reservation |
+| **Remote access** | Tailscale (WireGuard mesh VPN), no ports open on the router |
 | **Services** | PhotoPrism (photo library), Samba (SMB file share), CasaOS (dashboard) |
 | **Clients** | macOS laptop, Windows 10 desktop |
 
@@ -26,6 +27,7 @@ flowchart TB
 
     subgraph SRV[homeserver: Ubuntu Server 24.04]
         direction TB
+        TS[Tailscale<br/>tailscale0]
         SSH[OpenSSH :22]
         SMB[Samba :445<br/>Gallery + files shares]
         subgraph DOCKER[Docker]
@@ -36,6 +38,9 @@ flowchart TB
         SMB --> DISK
         PP --> DISK
     end
+
+    REMOTE[MacBook Air<br/>away from home] == WireGuard tunnel ==> TS
+    TS --> SSH
 
     MAC -. SSH .-> SSH
     MAC -. SMB .-> SMB
@@ -50,11 +55,13 @@ flowchart TB
 | Samba | Network file share for photos and files, visible in Finder and Windows Explorer | systemd service | 445 |
 | CasaOS | Web dashboard for managing containers | Docker | 80 |
 | OpenSSH | Remote administration (key-only) | systemd service | 22 |
+| Tailscale | Private remote access to all of the above from anywhere | systemd service | none opened |
 
 ## What this project demonstrates
 
 - **Linux administration:** installing and running a headless Ubuntu Server, systemd services, users and permissions, power management (keeping a laptop running with the lid closed).
 - **Security:** key-only SSH, a default-deny `ufw` firewall scoped to the LAN, and `fail2ban`, rolled out step by step without locking myself out.
+- **Remote access:** a WireGuard-based Tailscale tailnet with zero open router ports, identity-based (zero trust) access, and a firewall rule scoped to the VPN interface.
 - **Networking:** IP addressing and DHCP reservations, netplan, scanning the network with `nmap`, diagnosing routing conflicts, moving the server to a new mesh network.
 - **File services:** Samba shares for macOS and Windows clients, including Samba's separate password database.
 - **Containers:** running services in Docker and keeping their configuration in version control.
@@ -66,11 +73,13 @@ flowchart TB
 - [Hardware and upgrade plan](docs/hardware.md)
 - [Network](docs/network.md)
 - [Security baseline](docs/security.md): key-only SSH, ufw firewall, fail2ban
+- [Remote access](docs/remote-access.md): Tailscale, no port forwarding
 - [Troubleshooting log](docs/troubleshooting.md): real problems I hit and how I fixed them
 - Decision records
   - [001: PhotoPrism over Immich](docs/decisions/001-photoprism-over-immich.md)
   - [002: DHCP reservation instead of a static IP](docs/decisions/002-dhcp-reservation.md)
   - [003: Key-only SSH and a LAN-only firewall](docs/decisions/003-ssh-keys-and-lan-firewall.md)
+  - [004: Tailscale for remote access, no port forwarding](docs/decisions/004-tailscale-remote-access.md)
 
 ## Repository layout
 
@@ -94,7 +103,7 @@ Secrets are never committed. Each service keeps its passwords in a `.env` file t
 - [ ] RAM upgrade to 8 GB (dual channel)
 - [ ] Manage every service with Docker Compose files from this repo
 - [x] Harden SSH (key-only login), firewall with `ufw`, `fail2ban` ([details](docs/security.md))
-- [ ] Secure remote access with Tailscale or WireGuard
+- [x] Secure remote access with Tailscale, no open ports ([details](docs/remote-access.md))
 - [ ] Monitoring with Uptime Kuma, then Prometheus and Grafana
 - [ ] Automated, tested backups with restic
 - [ ] Reverse proxy with HTTPS (Caddy) on a custom domain
