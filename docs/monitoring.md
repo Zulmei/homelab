@@ -60,7 +60,7 @@ Then open `http://<server>:3001`, choose SQLite, and create the admin account. T
 
 Every other app publishes its port with Docker, and [Docker-published ports bypass ufw](docker-compose.md#ports-and-the-firewall). With host networking, Kuma's port 3001 is an ordinary listening socket on the host, so **ufw decides who can reach it**: the LAN rule above, plus the existing `tailscale0` rule for remote access. Nothing else can. A side benefit is that monitors can reach the host's own services on `127.0.0.1`.
 
-Verified from the server:
+To check it on the server:
 
 ```bash
 sudo ss -ltnp | grep 3001     # node listening on 3001 directly, no docker-proxy
