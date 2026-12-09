@@ -13,7 +13,7 @@ Why these choices: [decision 003](decisions/003-ssh-keys-and-lan-firewall.md).
 ## How it was rolled out without a lockout
 
 1. Kept one SSH session open the whole time, and tested every change from a second terminal before closing anything. The laptop's own keyboard and screen were the last resort.
-2. **Key first, then turn passwords off.** Created an ed25519 key on the Mac (`ssh-keygen -t ed25519`), copied it with `ssh-copy-id`, and added a `Host homeserver` entry to `~/.ssh/config`, and confirmed a key login worked before touching `sshd`.
+2. **Key first, then turn passwords off.** Used the Mac's existing ed25519 key (`ssh-keygen -t ed25519` if there isn't one), copied it with `ssh-copy-id <user>@192.168.68.50`, and confirmed a key login worked before touching `sshd`.
 3. Put the SSH settings in `/etc/ssh/sshd_config.d/00-hardening.conf`. sshd keeps the first value it reads for each setting, so the `00-` file beats `50-cloud-init.conf`, which can set `PasswordAuthentication yes`.
 4. Validated with `sudo sshd -t` before `sudo systemctl restart ssh`.
 5. **Allowed SSH in ufw before enabling it**, then the other services, then `ufw enable`.
@@ -24,8 +24,8 @@ Why these choices: [decision 003](decisions/003-ssh-keys-and-lan-firewall.md).
 From the Mac:
 
 ```bash
-ssh homeserver                                    # works with the key
-ssh -o PubkeyAuthentication=no homeserver         # must fail: "Permission denied (publickey)"
+ssh <user>@192.168.68.50                                  # works with the key
+ssh -o PubkeyAuthentication=no <user>@192.168.68.50       # must fail: "Permission denied (publickey)"
 nmap -Pn -p 22,80,139,445,2342,8080 192.168.68.50  # listed services open, others filtered
 ```
 
@@ -40,3 +40,10 @@ sudo fail2ban-client status sshd
 ## Known limitation: Docker skips ufw
 
 Ports published by Docker (`ports: "2342:2342"`) are opened by Docker's own iptables rules, which run before ufw's. So ufw does not actually filter PhotoPrism. It is still LAN-only because nothing is port-forwarded on the router. The fix comes with the reverse proxy on the roadmap: publish container ports on `127.0.0.1` only and put Caddy in front, so the only way in is through ports ufw controls.
+
+## Rollout results (2026-12-08)
+
+- `sshd -T` showed `passwordauthentication no`, `permitrootlogin no`, `allowusers <user>`.
+- Key login from the Mac worked; `ssh -o PubkeyAuthentication=no` was refused with `Permission denied (publickey)`.
+- With ufw enabled: SSH, CasaOS, PhotoPrism and the Samba share all still worked from the Mac.
+- One login attempt as a non-existent user showed up in `fail2ban-client status sshd` as `Total failed: 1`.

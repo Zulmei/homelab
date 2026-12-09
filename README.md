@@ -49,11 +49,12 @@ flowchart TB
 | [PhotoPrism](compose/photoprism/) | Self-hosted photo library (Google Photos alternative) | Docker container | 2342 |
 | Samba | Network file share for photos and files, visible in Finder and Windows Explorer | systemd service | 445 |
 | CasaOS | Web dashboard for managing containers | Docker | 80 |
-| OpenSSH | Remote administration | systemd service | 22 |
+| OpenSSH | Remote administration (key-only) | systemd service | 22 |
 
 ## What this project demonstrates
 
 - **Linux administration:** installing and running a headless Ubuntu Server, systemd services, users and permissions, power management (keeping a laptop running with the lid closed).
+- **Security:** key-only SSH, a default-deny `ufw` firewall scoped to the LAN, and `fail2ban`, rolled out step by step without locking myself out.
 - **Networking:** IP addressing and DHCP reservations, netplan, scanning the network with `nmap`, diagnosing routing conflicts, moving the server to a new mesh network.
 - **File services:** Samba shares for macOS and Windows clients, including Samba's separate password database.
 - **Containers:** running services in Docker and keeping their configuration in version control.
@@ -64,10 +65,12 @@ flowchart TB
 
 - [Hardware and upgrade plan](docs/hardware.md)
 - [Network](docs/network.md)
+- [Security baseline](docs/security.md): key-only SSH, ufw firewall, fail2ban
 - [Troubleshooting log](docs/troubleshooting.md): real problems I hit and how I fixed them
 - Decision records
   - [001: PhotoPrism over Immich](docs/decisions/001-photoprism-over-immich.md)
   - [002: DHCP reservation instead of a static IP](docs/decisions/002-dhcp-reservation.md)
+  - [003: Key-only SSH and a LAN-only firewall](docs/decisions/003-ssh-keys-and-lan-firewall.md)
 
 ## Repository layout
 
@@ -90,7 +93,7 @@ Secrets are never committed. Each service keeps its passwords in a `.env` file t
 - [x] PhotoPrism photo library
 - [ ] RAM upgrade to 8 GB (dual channel)
 - [ ] Manage every service with Docker Compose files from this repo
-- [ ] Harden SSH (key-only login), firewall with `ufw`, `fail2ban`
+- [x] Harden SSH (key-only login), firewall with `ufw`, `fail2ban` ([details](docs/security.md))
 - [ ] Secure remote access with Tailscale or WireGuard
 - [ ] Monitoring with Uptime Kuma, then Prometheus and Grafana
 - [ ] Automated, tested backups with restic
