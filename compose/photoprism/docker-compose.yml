@@ -1,27 +1,29 @@
 # PhotoPrism: self-hosted photo library
-# Tuned for a 4 GB RAM host: SQLite instead of MariaDB, limited workers.
+# Migrated from the CasaOS app store install (2026-12). Mirrors the CasaOS settings
+# so the existing index, albums and users carry over unchanged:
+#   same image tag, same SQLite database, same storage and originals folders.
 # Usage: cp .env.example .env, edit it, then: docker compose up -d
+name: photoprism
+
 services:
   photoprism:
-    image: photoprism/photoprism:latest
+    image: photoprism/photoprism:${PHOTOPRISM_TAG:-250228}   # pinned; bump on purpose, after a backup
     container_name: photoprism
     restart: unless-stopped
     stop_grace_period: 15s
     ports:
+      # Published by Docker, so ufw does NOT filter this port (see docs/docker-compose.md).
       - "2342:2342"
     environment:
-      PHOTOPRISM_ADMIN_USER: ${PHOTOPRISM_ADMIN_USER}
-      PHOTOPRISM_ADMIN_PASSWORD: ${PHOTOPRISM_ADMIN_PASSWORD}
+      PHOTOPRISM_ADMIN_USER: ${PHOTOPRISM_ADMIN_USER:-admin}
+      PHOTOPRISM_ADMIN_PASSWORD: ${PHOTOPRISM_ADMIN_PASSWORD}   # only used on first start
       PHOTOPRISM_SITE_URL: ${PHOTOPRISM_SITE_URL}
       PHOTOPRISM_AUTH_MODE: password
-      PHOTOPRISM_DATABASE_DRIVER: sqlite
-      PHOTOPRISM_WORKERS: 2               # keep indexing from starving the host
-      PHOTOPRISM_ORIGINALS_LIMIT: 5000    # MB
-      PHOTOPRISM_DISABLE_TENSORFLOW: "false"
+      PHOTOPRISM_DATABASE_DRIVER: sqlite    # database lives in the storage folder
+      PHOTOPRISM_UPLOAD_NSFW: "true"
+      PHOTOPRISM_WORKERS: 2                 # keep indexing from starving a 4 GB host
+      TZ: ${TZ:-Etc/UTC}
     volumes:
       - ${ORIGINALS_PATH}:/photoprism/originals   # same folder as the Samba Gallery share
-      - ${STORAGE_PATH}:/photoprism/storage       # index, thumbnails, sidecars
-    deploy:
-      resources:
-        limits:
-          memory: 1g
+      - ${STORAGE_PATH}:/photoprism/storage       # SQLite DB, thumbnails, sidecars, backups
+    mem_limit: 1536m
