@@ -11,6 +11,10 @@ TP-Link Deco mesh (2 nodes) -- routing, DHCP, Wi-Fi
    +-- homeserver        192.168.68.50  (Wi-Fi, DHCP reservation)
    +-- MacBook Air       DHCP           (admin workstation)
    +-- Windows desktop   DHCP
+
+Tailnet (Tailscale, 100.64.0.0/10), reachable from anywhere:
+   +-- homeserver        100.x (stable tailnet address)
+   +-- MacBook Air       100.x
 ```
 
 The ISP gateway is in bridge mode so the Deco mesh is the only router. This avoids double NAT and puts every device on one subnet.
@@ -32,7 +36,7 @@ The `ufw` firewall denies all inbound traffic except these ports, and only from 
 | 137-139, 445 | Samba |
 | 2342 | PhotoPrism |
 
-Nothing is port-forwarded to the internet. Remote access is planned through Tailscale or WireGuard rather than opening ports.
+Nothing is port-forwarded to the internet. Remote access goes through Tailscale instead: ufw also allows any inbound traffic on the `tailscale0` interface, which only carries traffic from my own logged-in devices. See [remote-access.md](remote-access.md).
 
 ## Useful commands
 
