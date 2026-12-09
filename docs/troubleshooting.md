@@ -59,3 +59,10 @@ Real problems I ran into while building this server, what caused them, and how I
   - The same Finder connection over Tailscale on home Wi-Fi worked.
 - **Cause (best explanation):** the cellular path drops or fragments the larger packets SMB sends, while SSH and web traffic cope. It's the hotspot network, not the server or Tailscale config.
 - **Workaround:** use Samba over Tailscale from normal Wi-Fi; use PhotoPrism or SSH/`scp` on cellular.
+
+## `docker compose up` replaced the renamed CasaOS container
+
+- **Symptom:** during the move to Compose, I renamed CasaOS's PhotoPrism container to `photoprism-casaos` to keep it as a rollback. `docker compose up -d` printed `Container photoprism-casaos Recreated` and the old container was gone.
+- **Cause:** CasaOS creates apps with Docker Compose itself, so the container carried the labels `com.docker.compose.project=photoprism` and `service=photoprism`. Compose finds its containers by those labels, not by name, and treated the old one as an outdated copy of my service.
+- **Impact:** none, because the data lives in bind-mounted folders and a backup archive existed. The rollback path is the archive, not the old container.
+- **Lesson:** to keep an old container around, give the new project a different name, or remove the old container and rely on the backup.
