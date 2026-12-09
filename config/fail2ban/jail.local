@@ -1,0 +1,17 @@
+# /etc/fail2ban/jail.local
+# Ban an address for 1 hour after 5 failed SSH logins within 10 minutes.
+# With key-only SSH this mostly catches scanners, but it matters once the
+# server is reachable from outside the LAN (Tailscale/WireGuard is next).
+
+[DEFAULT]
+bantime  = 1h
+findtime = 10m
+maxretry = 5
+# Ubuntu 24.04 logs sshd to the systemd journal
+backend  = systemd
+# Never ban the server itself
+ignoreip = 127.0.0.1/8 ::1
+
+[sshd]
+enabled = true
+port    = ssh
