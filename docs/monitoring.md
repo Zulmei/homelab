@@ -4,7 +4,7 @@
 
 Compose file: [`compose/uptime-kuma/`](../compose/uptime-kuma/). Why this tool and this setup: [decision 006](decisions/006-uptime-kuma-monitoring.md).
 
-![Uptime Kuma during the outage drill: PhotoPrism down, alert raised](images/uptime-kuma-outage-drill-down.png)
+![Uptime Kuma dashboard: six monitors up, with the outage drill's Down and Up events in the log](images/uptime-kuma-dashboard.png)
 
 ## What is monitored
 
@@ -38,7 +38,7 @@ sudo docker compose start
 
 Result: both alerts reached my phone, the retries suppressed alerting until the outage was real, and the history kept the outage as a red band.
 
-![After recovery: PhotoPrism back up, recovery alert](images/uptime-kuma-outage-drill-recovered.png)
+![During the drill: PhotoPrism marked down after the retries](images/uptime-kuma-outage-drill-down.png)
 
 ## How it is deployed
 
