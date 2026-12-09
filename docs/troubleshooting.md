@@ -47,3 +47,15 @@ Real problems I ran into while building this server, what caused them, and how I
 - **Symptom:** the login banner showed two addresses on `wlo1`: the reserved `192.168.68.50` and the old `10.0.0.40`.
 - **Cause:** neither netplan file mentioned `10.0.0.40` any more. The address was left over in memory from the old static config.
 - **Fix:** checked the config was valid with `sudo netplan generate`, then rebooted (together with pending updates). Afterwards `ip -4 addr show wlo1` showed only `192.168.68.50`.
+
+## Samba stalls over Tailscale on a phone hotspot
+
+- **Symptom:** over Tailscale on a phone hotspot, SSH, CasaOS and PhotoPrism worked, but Finder said "There was a problem connecting to the server" for `smb://<tailscale-ip>`.
+- **Narrowing it down:**
+  - `testparm -s` showed no `interfaces` or `hosts allow` limits, and `ss -tlnp` showed smbd listening on `0.0.0.0:445`, so Samba wasn't restricted to the LAN.
+  - From the Mac, `nc -vz <tailscale-ip> 445` succeeded, so the tunnel and ufw allowed the port.
+  - `smbutil view //<user>@<tailscale-ip>` accepted the password, then hung while listing shares. Small packets got through; SMB's larger replies didn't.
+  - `tailscale status` showed the Mac as `active; direct`, so no relay was involved.
+  - The same Finder connection over Tailscale on home Wi-Fi worked.
+- **Cause (best explanation):** the cellular path drops or fragments the larger packets SMB sends, while SSH and web traffic cope. It's the hotspot network, not the server or Tailscale config.
+- **Workaround:** use Samba over Tailscale from normal Wi-Fi; use PhotoPrism or SSH/`scp` on cellular.

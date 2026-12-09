@@ -7,6 +7,7 @@ How the server is locked down, and how to check that it still is.
 | SSH key-only login | Passwords and root logins are refused; only my user, with my Mac's key, can log in | [`config/ssh/00-hardening.conf`](../config/ssh/00-hardening.conf) |
 | ufw firewall | Inbound traffic is denied unless it is one of four services, from the home LAN | [`config/ufw/rules.sh`](../config/ufw/rules.sh) |
 | fail2ban | Bans an address for an hour after repeated failed SSH logins | [`config/fail2ban/jail.local`](../config/fail2ban/jail.local) |
+| Tailscale | Remote access over WireGuard with no open router ports; ufw trusts only the `tailscale0` interface beyond the LAN | [remote-access.md](remote-access.md) |
 
 Why these choices: [decision 003](decisions/003-ssh-keys-and-lan-firewall.md).
 
