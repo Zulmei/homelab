@@ -1,0 +1,12 @@
+[Unit]
+Description=Nightly restic backup (USB stick + Backblaze B2)
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/restic-backup
+Environment=RESTIC_CACHE_DIR=/var/cache/restic
+# Stay out of the way of anything interactive
+Nice=10
+IOSchedulingClass=idle

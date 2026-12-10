@@ -1,0 +1,11 @@
+[Unit]
+Description=Run restic-backup nightly at 3 AM Eastern
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 America/New_York
+RandomizedDelaySec=10m
+# If the server was off at 3 AM, run once at the next boot
+Persistent=true
+
+[Install]
+WantedBy=timers.target
