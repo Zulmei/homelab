@@ -3,12 +3,17 @@
 #
 #   1. Stop the apps that keep SQLite databases open (PhotoPrism, Uptime Kuma),
 #      so the databases are copied in a consistent state.
-#   2. Back up to two restic repositories: a USB stick (fast restores) and
-#      Backblaze B2 (offsite copy). One failing does not stop the other.
+#   2. Back up to the USB stick (fast, so the apps are down for under a minute).
 #   3. Start the apps again (also on any error, via the EXIT trap).
-#   4. Apply the retention policy and prune old data.
-#   5. Sundays: verify each repository's integrity with `restic check`.
-#   6. Report up or down to an Uptime Kuma push monitor, which alerts the phone
+#   4. Copy the new snapshot from the USB repo to Backblaze B2 (offsite). The
+#      home upload is slow (~1 Mbit/s), so this runs while the apps are back up,
+#      and the B2 copy is still the same consistent snapshot.
+#      The B2 repo was created with --copy-chunker-params so copied data dedups.
+#      If the USB stick is missing, fall back to backing up straight to B2
+#      with the apps still stopped.
+#   5. Apply the retention policy and prune old data.
+#   6. Sundays: verify each repository's integrity with `restic check`.
+#   7. Report up or down to an Uptime Kuma push monitor, which alerts the phone
 #      if a night's report is missing or says down.
 #
 # Installed to /usr/local/sbin/restic-backup (root-owned copy, so the job never
@@ -65,40 +70,54 @@ for c in "${CONTAINERS[@]}"; do
   fi
 done
 
-# 2. Back up to each repository
-repos=()
+# 2. Back up to the USB stick (or straight to B2 if the stick is missing)
+ok_repos=()
+usb_ok=false
 if mountpoint -q "$LOCAL_MOUNT"; then
-  repos+=("$LOCAL_REPO")
+  log "backup -> $LOCAL_REPO"
+  if restic -r "$LOCAL_REPO" backup --tag nightly "${EXCLUDES[@]}" "${BACKUP_PATHS[@]}"; then
+    ok_repos+=("$LOCAL_REPO"); usb_ok=true
+  else
+    failures+=("backup usb")
+  fi
 else
   log "ERROR: $LOCAL_MOUNT is not mounted, skipping the USB backup"
   failures+=("usb not mounted")
 fi
-repos+=("$B2_REPO")
 
-ok_repos=()
-for repo in "${repos[@]}"; do
-  log "backup -> $repo"
-  if restic -r "$repo" backup --tag nightly "${EXCLUDES[@]}" "${BACKUP_PATHS[@]}"; then
-    ok_repos+=("$repo")
+if ! $usb_ok; then
+  log "fallback: backup -> $B2_REPO"
+  if restic -r "$B2_REPO" backup --tag nightly "${EXCLUDES[@]}" "${BACKUP_PATHS[@]}"; then
+    ok_repos+=("$B2_REPO")
   else
-    failures+=("backup $repo")
+    failures+=("backup b2")
   fi
-done
+fi
 
-# 3. Apps back up as soon as the snapshots are taken
+# 3. Apps back up as soon as the snapshot is taken
 start_containers
 
-# 4. Retention, 5. weekly integrity check
+# 4. Offsite copy: send any snapshots B2 does not have yet
+if $usb_ok; then
+  log "copy $LOCAL_REPO -> $B2_REPO"
+  if restic -r "$B2_REPO" copy --from-repo "$LOCAL_REPO" --from-password-file "$PASSWORD_FILE"; then
+    ok_repos+=("$B2_REPO")
+  else
+    failures+=("copy b2")
+  fi
+fi
+
+# 5. Retention, 6. weekly integrity check
 for repo in "${ok_repos[@]}"; do
   log "forget/prune -> $repo"
-  restic -r "$repo" forget --tag nightly --prune "${RETENTION[@]}" || failures+=("prune $repo")
+  restic -r "$repo" forget --prune "${RETENTION[@]}" || failures+=("prune $repo")
   if [ "$(date +%u)" = 7 ]; then
     log "check -> $repo"
     restic -r "$repo" check || failures+=("check $repo")
   fi
 done
 
-# 6. Report
+# 7. Report
 if [ ${#failures[@]} -eq 0 ]; then
   status=up; msg="OK"
 else
