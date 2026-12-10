@@ -66,3 +66,25 @@ Real problems I ran into while building this server, what caused them, and how I
 - **Cause:** CasaOS creates apps with Docker Compose itself, so the container carried the labels `com.docker.compose.project=photoprism` and `service=photoprism`. Compose finds its containers by those labels, not by name, and treated the old one as an outdated copy of my service.
 - **Impact:** none, because the data lives in bind-mounted folders and a backup archive existed. The rollback path is the archive, not the old container.
 - **Lesson:** to keep an old container around, give the new project a different name, or remove the old container and rely on the backup.
+
+## `wipefs` said the USB stick was busy
+
+- **Symptom:** preparing the backup stick, `sudo wipefs -a /dev/sdb` failed with `Device or resource busy`.
+- **Cause:** CasaOS installs `devmon`, which automatically mounts any USB drive under `/media/devmon/`. `lsblk -o NAME,MOUNTPOINTS /dev/sdb` showed it.
+- **Fix:** `sudo umount /dev/sdb`, then wipe. The stick now has an `/etc/fstab` entry at `/mnt/backup`.
+
+## First upload to Backblaze was very slow
+
+- **Symptom:** the first restic upload to B2 ran for 15+ minutes and nothing appeared in the bucket; PhotoPrism was stopped the whole time.
+- **Narrowing it down:**
+  - Sampling `/sys/class/net/wlo1/statistics/tx_bytes` over 10 seconds: **137 KB/s** (~1 Mbit/s) upload.
+  - A speed test on my Mac, placed next to the server: **48 Mbit/s** upload. So not the internet plan.
+  - `iw dev wlo1 link`: 2.4 GHz, **signal -85 dBm**, tx bitrate 11 Mbit/s. The laptop's Wi-Fi reception is the bottleneck.
+- **Fix:** changed the backup design so the apps are only stopped for the fast USB snapshot, and the B2 upload runs afterwards as a `restic copy` ([decision 007](decisions/007-restic-backups.md)). Ethernet to the mesh would fix the root cause.
+- **Why nothing showed in the bucket:** restic's 16 MB packs are uploaded as multipart uploads, which only appear as files when finished. They show under "Unfinished Large Files" until then.
+
+## B2 upload failed with `client.PutObject: incident id ...`
+
+- **Symptom:** halfway through the first B2 copy, restic stopped with `Fatal: client.PutObject: incident id ...`, and the Uptime Kuma push monitor alerted `FAILED: copy b2`.
+- **Cause (best explanation):** restic uploads 5 packs in parallel by default. Sharing ~1 Mbit/s, each 16 MB upload took around 10 minutes, and B2 eventually failed one of those long uploads on its side.
+- **Fix:** `-o s3.connections=2` for the B2 repo, so each upload finishes in a couple of minutes, then re-ran the job. Packs already uploaded were reused.
