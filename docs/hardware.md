@@ -41,11 +41,23 @@ Linux reports 7.2 GiB rather than 8. 8 GB is 7.45 GiB, and the A8-4500M's integr
 
 After boot, with the usual services up, 863 MiB is in use and 6.4 GiB is available, about double the headroom of the single 4 GB stick.
 
-To confirm both sticks and their speed:
+Dual channel confirmed with `dmidecode`, one stick on each memory channel:
 
-```bash
-sudo dmidecode -t memory | grep -E "Size|Speed|Locator|Part Number"   # two 4096 MB entries
+```console
+$ sudo dmidecode -t memory | grep -E "Size|Speed|Locator"
+	Size: 4 GB
+	Locator: Bottom-Slot 1(top)
+	Bank Locator: CHANNEL A
+	Speed: 1600 MT/s
+	Configured Memory Speed: 800 MT/s
+	Size: 4 GB
+	Locator: Bottom-Slot 2(under)
+	Bank Locator: CHANNEL B
+	Speed: 1600 MT/s
+	Configured Memory Speed: 800 MT/s
 ```
+
+The "800 MT/s" configured speed is most likely the firmware reporting the memory clock (800 MHz) in the field meant for the data rate. DDR3 moves data twice per clock, so an 800 MHz clock is DDR3-1600. This is a known quirk of older laptop BIOSes in SMBIOS tables.
 
 What this unlocks: room to trial Immich ([ADR 001](decisions/001-photoprism-over-immich.md) chose PhotoPrism because of the 4 GB limit), and to add Prometheus and Grafana for metrics.
 
