@@ -30,6 +30,10 @@ KUMA_PUSH_FILE=/etc/restic/kuma-push-url
 LOCAL_MOUNT=/mnt/backup
 LOCAL_REPO=$LOCAL_MOUNT/restic
 B2_REPO=s3:https://s3.us-east-005.backblazeb2.com/zulmei-homelab-backup/restic
+# The server's Wi-Fi uploads at ~1 Mbit/s. With restic's default 5 parallel
+# uploads, each 16 MB pack crawled for ~10 minutes and B2 eventually failed a
+# PUT ("incident id"). Two connections keep each upload short.
+B2_OPTS=(-o s3.connections=2)
 
 BACKUP_PATHS=(
   /DATA/Gallery                 # photo originals (also the Samba Gallery share)
@@ -87,7 +91,7 @@ fi
 
 if ! $usb_ok; then
   log "fallback: backup -> $B2_REPO"
-  if restic -r "$B2_REPO" backup --tag nightly "${EXCLUDES[@]}" "${BACKUP_PATHS[@]}"; then
+  if restic -r "$B2_REPO" "${B2_OPTS[@]}" backup --tag nightly "${EXCLUDES[@]}" "${BACKUP_PATHS[@]}"; then
     ok_repos+=("$B2_REPO")
   else
     failures+=("backup b2")
@@ -100,7 +104,7 @@ start_containers
 # 4. Offsite copy: send any snapshots B2 does not have yet
 if $usb_ok; then
   log "copy $LOCAL_REPO -> $B2_REPO"
-  if restic -r "$B2_REPO" copy --from-repo "$LOCAL_REPO" --from-password-file "$PASSWORD_FILE"; then
+  if restic -r "$B2_REPO" "${B2_OPTS[@]}" copy --from-repo "$LOCAL_REPO" --from-password-file "$PASSWORD_FILE"; then
     ok_repos+=("$B2_REPO")
   else
     failures+=("copy b2")
@@ -109,11 +113,12 @@ fi
 
 # 5. Retention, 6. weekly integrity check
 for repo in "${ok_repos[@]}"; do
+  opts=(); [ "$repo" = "$B2_REPO" ] && opts=("${B2_OPTS[@]}")
   log "forget/prune -> $repo"
-  restic -r "$repo" forget --prune "${RETENTION[@]}" || failures+=("prune $repo")
+  restic -r "$repo" "${opts[@]}" forget --prune "${RETENTION[@]}" || failures+=("prune $repo")
   if [ "$(date +%u)" = 7 ]; then
     log "check -> $repo"
-    restic -r "$repo" check || failures+=("check $repo")
+    restic -r "$repo" "${opts[@]}" check || failures+=("check $repo")
   fi
 done
 
