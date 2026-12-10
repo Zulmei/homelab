@@ -8,7 +8,7 @@ This repo is the documentation and configuration for that server: what it runs, 
 
 | | |
 |---|---|
-| **Host** | HP Pavilion g7 laptop (AMD A8-4500M, 4 cores, 4 GB DDR3, 640 GB HDD) |
+| **Host** | HP Pavilion g7 laptop (AMD A8-4500M, 4 cores, 8 GB DDR3L dual channel, 640 GB HDD) |
 | **OS** | Ubuntu Server 24.04 LTS (headless, managed over SSH) |
 | **Platform** | Docker, every app defined in Docker Compose files in this repo |
 | **Network** | TP-Link Deco mesh, LAN `192.168.68.0/22`, server on a DHCP reservation |
@@ -73,7 +73,7 @@ flowchart TB
 - **File services:** Samba shares for macOS and Windows clients, including Samba's separate password database.
 - **Containers:** migrating an app from CasaOS to Docker Compose files in git with no data loss (inventory, backup, pinned versions, verified cutover), and knowing that Docker-published ports bypass ufw.
 - **Monitoring and alerting:** Uptime Kuma checks every service each minute and pushes phone alerts, proven with a deliberate outage drill rather than only a test button.
-- **Capacity planning:** choosing software to fit 4 GB of RAM, and planning hardware upgrades based on measured bottlenecks.
+- **Capacity planning:** choosing software to fit 4 GB of RAM, then doubling it to 8 GB once RAM was the measured bottleneck ([details](docs/hardware.md)).
 - **Documentation:** decision records and a troubleshooting log, written the way I would for a team.
 
 ## Documentation
@@ -112,7 +112,7 @@ Secrets are never committed. Each service keeps its passwords in a `.env` file t
 - [x] Docker and CasaOS
 - [x] Fixed server address with a DHCP reservation on the mesh network
 - [x] PhotoPrism photo library
-- [ ] RAM upgrade to 8 GB (dual channel)
+- [x] RAM upgrade to 8 GB, dual channel ([details](docs/hardware.md))
 - [x] Manage every service with Docker Compose files from this repo ([details](docs/docker-compose.md))
 - [x] Harden SSH (key-only login), firewall with `ufw`, `fail2ban` ([details](docs/security.md))
 - [x] Secure remote access with Tailscale, no open ports ([details](docs/remote-access.md))
