@@ -1,0 +1,82 @@
+# Nightly restic backup to the USB stick + Backblaze B2 (docs/backups.md).
+# This sets up the job; the restic repositories themselves already exist on
+# the stick and in B2, and a rebuild reuses them.
+- name: Install restic
+  ansible.builtin.apt:
+    name: restic
+    state: present
+
+- name: Secrets folder
+  ansible.builtin.file:
+    path: /etc/restic
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Restic secrets
+  ansible.builtin.copy:
+    dest: "/etc/restic/{{ item.name }}"
+    content: "{{ item.content }}"
+    owner: root
+    group: root
+    mode: "0600"
+  loop:
+    - name: password
+      content: "{{ restic_password }}\n"
+    - name: b2.env
+      content: |
+        AWS_ACCESS_KEY_ID={{ b2_key_id }}
+        AWS_SECRET_ACCESS_KEY={{ b2_application_key }}
+    - name: kuma-push-url
+      content: "{{ kuma_push_url }}\n"
+  when: item.content | trim | length > 0
+  no_log: true
+
+- name: Restic cache folder
+  ansible.builtin.file:
+    path: /var/cache/restic
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+# nofail: a missing stick never blocks boot (the script then backs up to B2).
+- name: Is the backup stick plugged in?
+  ansible.builtin.stat:
+    path: "/dev/disk/by-uuid/{{ backup_usb_uuid }}"
+  register: backups_stick
+
+- name: Backup stick in fstab (mounted if it is plugged in)
+  ansible.posix.mount:
+    path: "{{ backup_mount }}"
+    src: "UUID={{ backup_usb_uuid }}"
+    fstype: ext4
+    opts: defaults,nofail,x-systemd.device-timeout=10s
+    passno: "2"
+    state: "{{ 'mounted' if backups_stick.stat.exists else 'present' }}"
+
+- name: Install the backup script (root-owned copy)
+  ansible.builtin.copy:
+    src: "{{ repo_root }}/scripts/restic-backup.sh"
+    dest: /usr/local/sbin/restic-backup
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the systemd service and timer
+  ansible.builtin.copy:
+    src: "{{ repo_root }}/config/systemd/{{ item }}"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: [restic-backup.service, restic-backup.timer]
+  register: backups_units
+
+- name: Enable the nightly timer
+  ansible.builtin.systemd_service:
+    name: restic-backup.timer
+    enabled: true
+    state: started
+    daemon_reload: "{{ backups_units is changed }}"

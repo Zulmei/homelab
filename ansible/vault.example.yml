@@ -1,0 +1,15 @@
+# Template for group_vars/homelab/vault.yml (git-ignored). Fill in, then encrypt:
+#   cp vault.example.yml group_vars/homelab/vault.yml
+#   ansible-vault encrypt group_vars/homelab/vault.yml
+#   ansible-vault edit group_vars/homelab/vault.yml     # later changes
+# Every value is also in my password manager.
+vault_become_password: "sudo password for the admin user"
+vault_samba_password: "Samba password (smbpasswd)"
+vault_photoprism_admin_password: "only used when PhotoPrism starts with an empty database"
+vault_cloudflare_api_token: "Cloudflare token, Zone:Read + DNS:Edit on zulmei.com"
+vault_restic_password: "restic repository password (same for USB and B2)"
+vault_b2_key_id: "Backblaze B2 application key ID"
+vault_b2_application_key: "Backblaze B2 application key"
+vault_kuma_push_url: "Uptime Kuma push URL for the Nightly backup monitor"
+# Optional: a one-time Tailscale auth key, only needed on a fresh install
+# vault_tailscale_authkey: "tskey-auth-..."
