@@ -18,6 +18,7 @@
     group: "{{ admin_user }}"
     mode: "0600"
   loop: "{{ compose_apps }}"
+  diff: false   # photoprism.env holds a password; keep it out of --diff output
 
 # Root-only, outside the repo (compose/caddy/docker-compose.yml reads it).
 - name: Caddy secrets folder
