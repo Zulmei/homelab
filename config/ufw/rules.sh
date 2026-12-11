@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Superseded by ansible/roles/firewall, which applies the same rules. Kept as the original manual rollout.
 # ufw rules for homeserver: deny all inbound, allow each service from the LAN only.
 # Run once as root. ALLOW SSH BEFORE ENABLING, or you lock yourself out.
 set -euo pipefail

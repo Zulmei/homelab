@@ -11,6 +11,7 @@ This repo is the documentation and configuration for that server: what it runs, 
 | **Host** | HP Pavilion g7 laptop (AMD A8-4500M, 4 cores, 8 GB DDR3L dual channel, 640 GB HDD) |
 | **OS** | Ubuntu Server 24.04 LTS (headless, managed over SSH) |
 | **Platform** | Docker, every app defined in Docker Compose files in this repo |
+| **Automation** | Ansible playbook rebuilds the whole server from this repo, secrets in Ansible Vault |
 | **Network** | TP-Link Deco mesh, LAN `192.168.68.0/22`, server on a DHCP reservation |
 | **Remote access** | Tailscale (WireGuard mesh VPN), no ports open on the router |
 | **HTTPS** | Caddy reverse proxy, Let's Encrypt wildcard cert for `*.zulmei.com` via DNS-01, reachable only over Tailscale |
@@ -54,7 +55,7 @@ flowchart TB
     TS -- "https://*.zulmei.com" --> CADDY
     CADDY -. DNS-01 cert renewal .-> CF[Cloudflare DNS<br/>Let's Encrypt]
 
-    MAC -. SSH .-> SSH
+    MAC -. SSH + Ansible .-> SSH
     MAC -. SMB .-> SMB
     MAC -. HTTP .-> PP
     KUMA -- alerts --> PHONE[Phone<br/>ntfy push]
@@ -67,7 +68,7 @@ flowchart TB
 | Service | Purpose | How it runs | Port |
 |---|---|---|---|
 | [PhotoPrism](compose/photoprism/) | Self-hosted photo library (Google Photos alternative) | Docker Compose, pinned image | 2342 |
-| Samba | Network file share for photos and files, visible in Finder and Windows Explorer | systemd service | 445 |
+| Samba | Password-protected file share for photos and files, visible in Finder and Windows Explorer | systemd service | 445 |
 | [Uptime Kuma](compose/uptime-kuma/) | Monitors every service, phone alerts when one goes down | Docker Compose, host network, pinned image | 3001 |
 | [restic](docs/backups.md) | Nightly encrypted backups to a USB stick and Backblaze B2 | systemd timer | none |
 | CasaOS | Web dashboard (no longer manages apps) | Docker | 80 |
@@ -87,6 +88,7 @@ flowchart TB
 - **Backups and recovery:** nightly encrypted restic backups following 3-2-1 (USB stick + Backblaze B2 offsite), consistent database snapshots with 11 seconds of app downtime, a dead man's switch alert, and a tested, byte-for-byte restore ([details](docs/backups.md)).
 - **Monitoring and alerting:** Uptime Kuma checks every service each minute and pushes phone alerts, proven with a deliberate outage drill rather than only a test button.
 - **Capacity planning:** choosing software to fit 4 GB of RAM, then doubling it to 8 GB once RAM was the measured bottleneck ([details](docs/hardware.md)).
+- **Infrastructure as code:** an Ansible playbook with nine roles that rebuilds the server from a fresh Ubuntu install, brought in on the live server with a dry-run diff first, then proven idempotent (a second run changes nothing). The dry run caught real drift: Samba shares that CasaOS had left open to guests ([details](docs/ansible.md)).
 - **Documentation:** decision records and a troubleshooting log, written the way I would for a team.
 
 ## Documentation
@@ -99,6 +101,7 @@ flowchart TB
 - [Monitoring](docs/monitoring.md): Uptime Kuma, phone alerts, outage drill
 - [Backups](docs/backups.md): restic to USB + Backblaze B2, tested restores
 - [HTTPS with Caddy](docs/https.md): reverse proxy, DNS-01 wildcard certificate, private-only names
+- [Ansible](docs/ansible.md): rebuild the server from this repo, Vault secrets, rebuild runbook
 - [Troubleshooting log](docs/troubleshooting.md): real problems I hit and how I fixed them
 - Decision records
   - [001: PhotoPrism over Immich](docs/decisions/001-photoprism-over-immich.md)
@@ -109,17 +112,19 @@ flowchart TB
   - [006: Uptime Kuma first, on host networking](docs/decisions/006-uptime-kuma-monitoring.md)
   - [007: restic to a USB stick and Backblaze B2](docs/decisions/007-restic-backups.md)
   - [008: Caddy with a DNS-01 wildcard certificate, for private-only HTTPS](docs/decisions/008-caddy-dns01-private-https.md)
+  - [009: Ansible as the source of truth, secrets kept off GitHub](docs/decisions/009-ansible-rebuild.md)
 
 ## Repository layout
 
 ```
+ansible/      Playbook that rebuilds the server (roles, vars; vault is git-ignored)
 compose/      Docker Compose files, one folder per service
-config/       Sanitized system configs (netplan, Samba)
+config/       System configs the playbook deploys (SSH, Samba, fail2ban, systemd), sanitized netplan
 docs/         Hardware, network, troubleshooting, decision records
 scripts/      Helper scripts (health check, exporting CasaOS app configs)
 ```
 
-Secrets are never committed. Each service keeps its passwords in a `.env` file that is ignored by git, with a `.env.example` showing the variables it needs.
+Secrets are never committed. They live in an Ansible Vault file that stays on my Mac (git-ignored), and the playbook writes them into each service's git-ignored `.env` file; `.env.example` and `ansible/vault.example.yml` show the variables needed.
 
 ## Roadmap
 
@@ -137,5 +142,5 @@ Secrets are never committed. Each service keeps its passwords in a `.env` file t
 - [ ] Metrics with Prometheus and Grafana; an off-box check that alerts if the whole server goes down
 - [x] Automated, tested backups with restic to USB + Backblaze B2 ([details](docs/backups.md))
 - [x] Reverse proxy with HTTPS (Caddy) on a custom domain ([details](docs/https.md))
-- [ ] Ansible playbook that rebuilds the server from scratch
+- [x] Ansible playbook that rebuilds the server from scratch ([details](docs/ansible.md))
 - [ ] SSD upgrade (clone HDD to 1 TB SATA SSD)
