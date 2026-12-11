@@ -42,6 +42,9 @@ homelab_repo_update: false
 compose_apps: [photoprism, uptime-kuma, caddy]
 
 app_timezone: America/New_York
+# PhotoPrism has run on UTC since the CasaOS days; changing it would shift how
+# photos without a time zone are dated, so it stays put on purpose.
+photoprism_timezone: Etc/UTC
 photoprism_tag: "250228"
 photoprism_admin_user: admin
 photoprism_admin_password: "{{ vault_photoprism_admin_password }}"
@@ -52,7 +55,7 @@ caddy_version: 2.11.9
 cloudflare_api_token: "{{ vault_cloudflare_api_token }}"
 
 # --- backups ---
-backup_usb_uuid: 1e3acf43-CHANGE-ME     # `grep backup /etc/fstab` on the server
+backup_usb_uuid: 1e3acf43-7e92-44be-8508-a6e476b1fc82
 backup_mount: /mnt/backup
 restic_password: "{{ vault_restic_password }}"
 b2_key_id: "{{ vault_b2_key_id }}"
