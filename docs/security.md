@@ -1,12 +1,13 @@
 # Security baseline: SSH keys, firewall, fail2ban
 
-How the server is locked down, and how to check that it still is.
+How the server is locked down, and how to check that it still is. Everything here is applied by the Ansible playbook ([ansible.md](ansible.md)); the steps below are how it was first done by hand.
 
 | Layer | What it does | Config |
 |---|---|---|
 | SSH key-only login | Passwords and root logins are refused; only my user, with my Mac's key, can log in | [`config/ssh/00-hardening.conf`](../config/ssh/00-hardening.conf) |
-| ufw firewall | Inbound traffic is denied unless it is one of the listed services, from the home LAN | [`config/ufw/rules.sh`](../config/ufw/rules.sh) |
+| ufw firewall | Inbound traffic is denied unless it is one of the listed services, from the home LAN | [`ansible/roles/firewall`](../ansible/roles/firewall/tasks/main.yml) (first done by hand with [`rules.sh`](../config/ufw/rules.sh)) |
 | fail2ban | Bans an address for an hour after repeated failed SSH logins | [`config/fail2ban/jail.local`](../config/fail2ban/jail.local) |
+| Samba | Shares need my Samba login; no guest access (CasaOS had left them open, [found by the playbook](troubleshooting.md#the-samba-shares-were-guest-shares-not-password-only)) | [`config/samba/smb.conf`](../config/samba/smb.conf) |
 | Tailscale | Remote access over WireGuard with no open router ports; ufw trusts only the `tailscale0` interface beyond the LAN | [remote-access.md](remote-access.md) |
 
 Why these choices: [decision 003](decisions/003-ssh-keys-and-lan-firewall.md).

@@ -1,0 +1,21 @@
+- name: Set the hostname
+  ansible.builtin.hostname:
+    name: "{{ server_hostname }}"
+
+- name: Install base packages
+  ansible.builtin.apt:
+    name: "{{ base_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+# A laptop as a server: keep running with the lid closed.
+- name: Ignore the laptop lid switch
+  community.general.ini_file:
+    path: /etc/systemd/logind.conf
+    section: Login
+    option: HandleLidSwitch
+    value: ignore
+    no_extra_spaces: true
+    mode: "0644"
+  notify: Restart logind

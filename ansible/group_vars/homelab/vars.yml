@@ -1,0 +1,67 @@
+# Non-secret settings for the homelab group. Secrets live in vault.yml next to
+# this file (encrypted, git-ignored); each vault_* variable is used below.
+
+repo_root: "{{ playbook_dir }}/.."     # this repo on the Mac
+
+# --- base ---
+server_hostname: homeserver
+admin_user: zulmei
+ubuntu_release: "{{ ansible_facts['distribution_release'] }}"   # noble
+base_packages: [git, curl, ca-certificates, gnupg, iw, htop]
+
+# --- ssh ---
+# Public key that may log in. Installed before password logins are switched off.
+admin_ssh_pubkey: "{{ lookup('ansible.builtin.file', '~/.ssh/id_ed25519.pub') }}"
+
+# --- firewall ---
+lan_cidr: 192.168.68.0/22
+ufw_lan_ports:
+  - { port: 22, comment: SSH }
+  - { port: 80, comment: CasaOS }
+  - { port: 2342, comment: PhotoPrism }
+  - { port: 3001, comment: Uptime Kuma }
+
+# --- tailscale ---
+# Optional one-time auth key (vault). Without it the playbook installs Tailscale
+# and tells you to run `sudo tailscale up` once by hand.
+tailscale_authkey: "{{ vault_tailscale_authkey | default('') }}"
+
+# --- data folders ---
+data_root: /DATA
+samba_shares:
+  - { name: Gallery, path: /DATA/Gallery }
+  - { name: zulmeis files, path: /DATA/zulmeis files }
+samba_password: "{{ vault_samba_password }}"
+
+# --- apps (Docker Compose stacks under compose/, started in this order) ---
+homelab_repo_url: https://github.com/Zulmei/homelab.git
+homelab_dir: "/home/{{ admin_user }}/homelab"
+homelab_repo_version: main
+# false: never touch an existing clone (it may have local work). The first run
+# on a fresh server clones it.
+homelab_repo_update: false
+compose_apps: [photoprism, uptime-kuma, caddy]
+
+app_timezone: America/New_York
+# PhotoPrism has run on UTC since the CasaOS days; changing it would shift how
+# photos without a time zone are dated, so it stays put on purpose.
+photoprism_timezone: Etc/UTC
+photoprism_tag: "250228"
+photoprism_admin_user: admin
+photoprism_admin_password: "{{ vault_photoprism_admin_password }}"
+photoprism_site_url: https://photos.zulmei.com/
+photoprism_storage_path: /DATA/AppData/photoprism/photoprism/storage
+uptime_kuma_tag: 2.5.13-slim
+caddy_version: 2.11.9
+cloudflare_api_token: "{{ vault_cloudflare_api_token }}"
+
+# --- backups ---
+backup_usb_uuid: 1e3acf43-7e92-44be-8508-a6e476b1fc82
+backup_mount: /mnt/backup
+restic_password: "{{ vault_restic_password }}"
+b2_key_id: "{{ vault_b2_key_id }}"
+b2_application_key: "{{ vault_b2_application_key }}"
+kuma_push_url: "{{ vault_kuma_push_url | default('') }}"
+
+# sudo password for admin_user, so runs don't need --ask-become-pass
+ansible_become_password: "{{ vault_become_password }}"

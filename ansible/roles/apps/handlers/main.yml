@@ -1,0 +1,5 @@
+- name: Recreate caddy
+  community.docker.docker_compose_v2:
+    project_src: "{{ homelab_dir }}/compose/caddy"
+    state: present
+    recreate: always

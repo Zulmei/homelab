@@ -1,0 +1,8 @@
+# One server today. "homeserver" is the Host alias in ~/.ssh/config on the Mac,
+# which points at the server's Tailscale IP. On a fresh install, before Tailscale
+# is set up, run with: -e ansible_host=192.168.68.50
+homelab:
+  hosts:
+    homeserver:
+      ansible_host: homeserver
+      ansible_user: zulmei
