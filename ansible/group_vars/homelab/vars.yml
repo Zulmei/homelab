@@ -6,6 +6,7 @@ repo_root: "{{ playbook_dir }}/.."     # this repo on the Mac
 # --- base ---
 server_hostname: homeserver
 admin_user: zulmei
+ubuntu_release: "{{ ansible_facts['distribution_release'] }}"   # noble
 base_packages: [git, curl, ca-certificates, gnupg, iw, htop]
 
 # --- ssh ---
