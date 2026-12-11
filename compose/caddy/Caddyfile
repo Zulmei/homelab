@@ -26,9 +26,10 @@
 		reverse_proxy 127.0.0.1:3001
 	}
 
+	# CasaOS dashboard
 	@home host home.zulmei.com
 	handle @home {
-		reverse_proxy 127.0.0.1:80   # CasaOS dashboard
+		reverse_proxy 127.0.0.1:80
 	}
 
 	# Any other name: drop the connection instead of guessing.
