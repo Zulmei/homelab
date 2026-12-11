@@ -44,5 +44,5 @@
   community.docker.docker_compose_v2:
     project_src: "{{ homelab_dir }}/compose/{{ item }}"
     state: present
-    build: "{{ 'missing' if item == 'caddy' else omit }}"
+    build: policy   # build an image only if it is missing (Caddy's custom image)
   loop: "{{ compose_apps }}"
