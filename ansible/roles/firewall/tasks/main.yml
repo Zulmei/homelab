@@ -1,0 +1,39 @@
+# Same rules as config/ufw/rules.sh: deny inbound, allow services from the LAN
+# and anything over Tailscale. Allow rules go in before ufw is enabled, so a
+# fresh run over SSH never locks itself out.
+- name: Install ufw
+  ansible.builtin.apt:
+    name: ufw
+    state: present
+
+- name: Default policies
+  community.general.ufw:
+    default: "{{ item.policy }}"
+    direction: "{{ item.direction }}"
+  loop:
+    - { direction: incoming, policy: deny }
+    - { direction: outgoing, policy: allow }
+
+- name: Allow LAN services
+  community.general.ufw:
+    rule: allow
+    from_ip: "{{ lan_cidr }}"
+    to_port: "{{ item.port | string }}"
+    proto: tcp
+    comment: "{{ item.comment }}"
+  loop: "{{ ufw_lan_ports }}"
+  loop_control:
+    label: "{{ item.port }} {{ item.comment }}"
+
+# The Samba rule lives in roles/samba: its ufw app profile comes with the samba package.
+
+- name: Trust the Tailscale interface (only my authenticated devices)
+  community.general.ufw:
+    rule: allow
+    direction: in
+    interface: tailscale0
+    comment: Tailscale tailnet
+
+- name: Enable ufw
+  community.general.ufw:
+    state: enabled

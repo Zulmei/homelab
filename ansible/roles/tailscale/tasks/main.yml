@@ -1,0 +1,54 @@
+# Same apt repo the official install.sh sets up, so Tailscale updates with apt.
+- name: Tailscale apt key
+  ansible.builtin.get_url:
+    url: "https://pkgs.tailscale.com/stable/ubuntu/{{ ansible_distribution_release }}.noarmor.gpg"
+    dest: /usr/share/keyrings/tailscale-archive-keyring.gpg
+    mode: "0644"
+
+- name: Tailscale apt repo
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/tailscale.list
+    content: |
+      # Tailscale packages for ubuntu {{ ansible_distribution_release }}
+      deb [signed-by=/usr/share/keyrings/tailscale-archive-keyring.gpg] https://pkgs.tailscale.com/stable/ubuntu {{ ansible_distribution_release }} main
+    mode: "0644"
+  register: tailscale_repo
+
+- name: Install Tailscale
+  ansible.builtin.apt:
+    name: tailscale
+    state: present
+    update_cache: "{{ tailscale_repo is changed }}"
+
+- name: Keep tailscaled running
+  ansible.builtin.systemd_service:
+    name: tailscaled
+    enabled: true
+    state: started
+
+- name: Is this machine logged in to the tailnet?
+  ansible.builtin.command: tailscale status --json
+  register: tailscale_status
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Join the tailnet with the auth key
+  ansible.builtin.command: tailscale up --auth-key={{ tailscale_authkey }}
+  when:
+    - tailscale_logged_out
+    - tailscale_authkey | length > 0
+  no_log: true
+  changed_when: true
+  vars:
+    tailscale_logged_out: "{{ (tailscale_status.stdout | default('{}') | from_json).BackendState | default('') != 'Running' }}"
+
+- name: Remind me to log in by hand
+  ansible.builtin.debug:
+    msg: >-
+      Tailscale is installed but not logged in. Run `sudo tailscale up` on the
+      server, open the printed URL, then disable key expiry for this machine
+      in the Tailscale admin console.
+  when:
+    - (tailscale_status.stdout | default('{}') | from_json).BackendState | default('') != 'Running'
+    - tailscale_authkey | length == 0

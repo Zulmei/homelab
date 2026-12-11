@@ -1,0 +1,5 @@
+# The current SSH session survives a restart; new logins use the new config.
+- name: Restart ssh
+  ansible.builtin.systemd_service:
+    name: ssh
+    state: restarted
