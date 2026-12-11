@@ -1,0 +1,36 @@
+# Rebuilds homeserver from a fresh Ubuntu Server 24.04 install, or keeps the
+# running server in line with this repo. Safe to run again: every task is
+# idempotent, so a second run reports no changes.
+#
+#   ansible-playbook site.yml --check --diff     # dry run, shows what would change
+#   ansible-playbook site.yml                    # apply
+#   ansible-playbook site.yml --tags backups     # one area only
+#
+# Data (photos, app databases) is not created here: on a rebuild it is restored
+# from restic first. See docs/ansible.md.
+- name: Rebuild homeserver
+  hosts: homelab
+  become: true
+
+  pre_tasks:
+    - name: Check that the vault is loaded
+      ansible.builtin.assert:
+        that:
+          - vault_restic_password is defined
+          - vault_cloudflare_api_token is defined
+        fail_msg: >-
+          Secrets are missing. Create group_vars/homelab/vault.yml from
+          vault.example.yml and encrypt it with ansible-vault (docs/ansible.md).
+        quiet: true
+      tags: always
+
+  roles:
+    - { role: base, tags: base }
+    - { role: ssh, tags: ssh }
+    - { role: firewall, tags: firewall }
+    - { role: fail2ban, tags: fail2ban }
+    - { role: tailscale, tags: tailscale }
+    - { role: docker, tags: docker }
+    - { role: samba, tags: samba }
+    - { role: apps, tags: apps }
+    - { role: backups, tags: backups }

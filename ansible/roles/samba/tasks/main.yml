@@ -1,0 +1,71 @@
+- name: Install Samba
+  ansible.builtin.apt:
+    name: samba
+    state: present
+
+- name: Share folders
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    mode: "0775"
+  loop: "{{ samba_shares }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+# CasaOS ran the shares as root (force user = root), so existing files are
+# root-owned. Hand them to admin_user so Samba logins can still edit them.
+# Owner only: file modes inside the shares are left alone.
+- name: Share contents belong to admin_user
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    recurse: true
+  loop: "{{ samba_shares }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Samba config with my shares
+  ansible.builtin.template:
+    src: "{{ repo_root }}/config/samba/smb.conf"
+    dest: /etc/samba/smb.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: testparm -s %s
+  notify: Restart smbd
+
+- name: Allow Samba from the LAN (137,138/udp 139,445/tcp)
+  community.general.ufw:
+    rule: allow
+    from_ip: "{{ lan_cidr }}"
+    name: Samba
+
+- name: Which users have a Samba password?
+  ansible.builtin.command: pdbedit -L
+  register: samba_users
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+# Samba keeps its own password database, separate from the Linux password.
+- name: Give admin_user a Samba password
+  ansible.builtin.shell: |
+    set -o pipefail
+    printf '%s\n%s\n' "$SMBPASS" "$SMBPASS" | smbpasswd -s -a {{ admin_user }}
+  args:
+    executable: /bin/bash
+  environment:
+    SMBPASS: "{{ samba_password }}"
+  when: (admin_user ~ ':') not in samba_users.stdout
+  changed_when: true
+  no_log: true
+
+- name: Keep smbd running
+  ansible.builtin.systemd_service:
+    name: smbd
+    enabled: true
+    state: started

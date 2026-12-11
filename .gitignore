@@ -4,3 +4,6 @@
 casaos-export/
 *.key
 *.pem
+
+# Ansible Vault (encrypted secrets stay on my Mac, not in the public repo)
+ansible/group_vars/*/vault.yml

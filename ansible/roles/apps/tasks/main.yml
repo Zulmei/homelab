@@ -1,0 +1,48 @@
+# Clone this repo on the server and start every Compose stack from it, the same
+# way it is done by hand (docs/docker-compose.md). The .env files are rendered
+# from vars + vault, since they are git-ignored.
+- name: Clone the homelab repo on the server
+  ansible.builtin.git:
+    repo: "{{ homelab_repo_url }}"
+    dest: "{{ homelab_dir }}"
+    version: "{{ homelab_repo_version }}"
+    update: "{{ homelab_repo_update }}"
+  become: true
+  become_user: "{{ admin_user }}"
+
+- name: App .env files
+  ansible.builtin.template:
+    src: "{{ item }}.env.j2"
+    dest: "{{ homelab_dir }}/compose/{{ item }}/.env"
+    owner: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    mode: "0600"
+  loop: "{{ compose_apps }}"
+  diff: false   # photoprism.env holds a password; keep it out of --diff output
+
+# Root-only, outside the repo (compose/caddy/docker-compose.yml reads it).
+- name: Caddy secrets folder
+  ansible.builtin.file:
+    path: /etc/caddy
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Cloudflare API token for Caddy's DNS-01 challenge
+  ansible.builtin.copy:
+    dest: /etc/caddy/cloudflare.env
+    content: "CF_API_TOKEN={{ cloudflare_api_token }}\n"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Recreate caddy
+
+# Caddy's image is built locally (~5 min on this laptop) the first time.
+- name: Start the Compose stacks
+  community.docker.docker_compose_v2:
+    project_src: "{{ homelab_dir }}/compose/{{ item }}"
+    state: present
+    build: policy   # build an image only if it is missing (Caddy's custom image)
+  loop: "{{ compose_apps }}"

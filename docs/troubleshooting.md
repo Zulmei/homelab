@@ -88,3 +88,16 @@ Real problems I ran into while building this server, what caused them, and how I
 - **Symptom:** halfway through the first B2 copy, restic stopped with `Fatal: client.PutObject: incident id ...`, and the Uptime Kuma push monitor alerted `FAILED: copy b2`.
 - **Cause (best explanation):** restic uploads 5 packs in parallel by default. Sharing ~1 Mbit/s, each 16 MB upload took around 10 minutes, and B2 eventually failed one of those long uploads on its side.
 - **Fix:** `-o s3.connections=2` for the B2 repo, so each upload finishes in a couple of minutes, then re-ran the job. Packs already uploaded were reused.
+
+## Homebrew would not install Ansible on an Intel Mac
+
+- **Symptom:** `brew install ansible` warned that Intel Macs are no longer supported, that no prebuilt packages ("bottles") exist for this configuration, and then failed on an unwritable `/usr/local/share/man/man8`.
+- **Cause:** Homebrew dropped Intel macOS to Tier 3 in 2026, so it would compile Python and every dependency from source on a 2020 i3.
+- **Fix:** skipped Homebrew. Installed [uv](https://docs.astral.sh/uv/), which downloads a prebuilt Python, then `uv tool install ansible-core`. Nothing compiles and nothing touches `/usr/local`; `ansible-galaxy` adds the collections the playbook needs.
+
+## The Samba shares were guest shares, not password-only
+
+- **Found by:** the first Ansible dry run (`--check --diff`), which showed what the playbook would change in `/etc/samba/smb.conf`.
+- **What was live:** CasaOS's `smb.conf` ended with `include = /etc/samba/smb.casa.conf`, where the CasaOS UI had defined both shares with `guest ok = yes`, `force user = root` and mode 0777. Anyone on the home Wi-Fi could read, change or delete the photos without a password. `testparm -s` shows the effective config, includes and all; reading `smb.conf` alone didn't.
+- **Fix:** the playbook now writes the whole `smb.conf` (password-only shares, `valid users = zulmei`, no include), hands the share folders and their files to my user, and sets the Samba password from the vault. The CasaOS version is saved as `/etc/samba/smb.conf.casaos-backup`.
+- **Lesson:** documenting a config is not the same as checking it. A dry-run diff against the live server catches exactly this kind of drift.
