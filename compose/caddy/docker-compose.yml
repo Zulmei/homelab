@@ -1,0 +1,30 @@
+# Caddy: reverse proxy + automatic HTTPS for *.zulmei.com
+# One wildcard Let's Encrypt certificate via the Cloudflare DNS-01 challenge.
+# DNS points *.zulmei.com at the server's Tailscale IP, so the names only work
+# on my own devices; nothing is exposed to the internet.
+# Usage: cp .env.example .env, put the Cloudflare token in /etc/caddy/cloudflare.env,
+# then: sudo docker compose up -d --build
+name: caddy
+
+services:
+  caddy:
+    build:
+      context: .
+      args:
+        CADDY_VERSION: ${CADDY_VERSION:-2.11.9}   # pinned; bump on purpose
+    image: homelab/caddy-cloudflare:${CADDY_VERSION:-2.11.9}
+    container_name: caddy
+    restart: unless-stopped
+    # Host networking, same reasoning as Uptime Kuma:
+    #  - ufw filters :443 (Docker-published ports bypass ufw); only tailscale0 is allowed in.
+    #  - Caddy reaches the apps on 127.0.0.1 without any shared Docker network.
+    network_mode: host
+    env_file:
+      - /etc/caddy/cloudflare.env   # CF_API_TOKEN=... (root-only, outside the repo)
+    environment:
+      TZ: ${TZ:-Etc/UTC}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${DATA_PATH:-/DATA/AppData/caddy}/data:/data       # certificates + ACME account
+      - ${DATA_PATH:-/DATA/AppData/caddy}/config:/config   # autosaved runtime config
+    mem_limit: 256m   # Caddy idles around 20-40 MB
