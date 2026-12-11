@@ -1,0 +1,39 @@
+# Reverse proxy for the homelab. Edit, then reload without downtime:
+#   sudo docker exec caddy caddy reload --config /etc/caddy/Caddyfile
+{
+	# CasaOS already owns :80, and DNS-01 doesn't need port 80 at all.
+	# HTTPS only; Caddy keeps its HTTP listener on an unused port.
+	http_port 8880
+	auto_https disable_redirects
+}
+
+# One wildcard certificate covers every app, so individual app names never
+# show up in public Certificate Transparency logs.
+*.zulmei.com {
+	tls {
+		dns cloudflare {env.CF_API_TOKEN}
+		# Check the TXT record on public DNS, not the tailnet/LAN resolver.
+		resolvers 1.1.1.1 1.0.0.1
+	}
+
+	@photos host photos.zulmei.com
+	handle @photos {
+		reverse_proxy 127.0.0.1:2342
+	}
+
+	@status host status.zulmei.com
+	handle @status {
+		reverse_proxy 127.0.0.1:3001
+	}
+
+	# CasaOS dashboard
+	@home host home.zulmei.com
+	handle @home {
+		reverse_proxy 127.0.0.1:80
+	}
+
+	# Any other name: drop the connection instead of guessing.
+	handle {
+		abort
+	}
+}
