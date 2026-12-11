@@ -14,6 +14,20 @@
   loop_control:
     label: "{{ item.path }}"
 
+# CasaOS ran the shares as root (force user = root), so existing files are
+# root-owned. Hand them to admin_user so Samba logins can still edit them.
+# Owner only: file modes inside the shares are left alone.
+- name: Share contents belong to admin_user
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    recurse: true
+  loop: "{{ samba_shares }}"
+  loop_control:
+    label: "{{ item.path }}"
+
 - name: Samba config with my shares
   ansible.builtin.template:
     src: "{{ repo_root }}/config/samba/smb.conf"
