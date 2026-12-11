@@ -37,7 +37,13 @@ The `ufw` firewall denies all inbound traffic except these ports, and only from 
 | 2342 | PhotoPrism |
 | 3001 | Uptime Kuma (monitoring) |
 
+Port 443 (Caddy, HTTPS) is not in this list on purpose: it is only reachable over Tailscale. See [https.md](https.md).
+
 Nothing is port-forwarded to the internet. Remote access goes through Tailscale instead: ufw also allows any inbound traffic on the `tailscale0` interface, which only carries traffic from my own logged-in devices. See [remote-access.md](remote-access.md).
+
+## DNS
+
+`zulmei.com` is registered with and hosted on Cloudflare. A single wildcard record, `*.zulmei.com`, points at the server's Tailscale address (proxy off), so `photos.`, `status.` and `home.zulmei.com` reach Caddy from any of my devices with Tailscale on and lead nowhere for anyone else. See [https.md](https.md).
 
 ## Useful commands
 
@@ -45,5 +51,6 @@ Nothing is port-forwarded to the internet. Remote access goes through Tailscale 
 nmap -sn 192.168.68.0/22   # find live hosts on the LAN
 ip -4 addr                 # show IPv4 addresses on the server
 ss -tulpn                  # show listening ports and the process behind each
+dig +short photos.zulmei.com @1.1.1.1   # check the public DNS answer
 sudo netplan try           # test a netplan change with automatic rollback
 ```
