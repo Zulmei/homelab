@@ -16,6 +16,8 @@ Compose file: [`compose/uptime-kuma/`](../compose/uptime-kuma/). Why this tool a
 | Samba | TCP port | `127.0.0.1:445` | File shares unavailable |
 | Deco router (Wi-Fi link) | Ping | LAN gateway | Server lost its Wi-Fi connection |
 | Internet | Ping | `1.1.1.1` | Home internet is down (separates "my server" from "my ISP") |
+| PhotoPrism (HTTPS) | HTTP, cert expiry alert | `https://photos.zulmei.com` | DNS, Caddy, the certificate or the app is broken ([https.md](https.md)) |
+| CasaOS (HTTPS) | HTTP, cert expiry alert | `https://home.zulmei.com` | Same, through a second route |
 | Nightly backup | Push, 25 h heartbeat | checked in by [the backup script](backups.md#alerting) | Last night's backup failed, or never ran |
 
 All monitors run every 60 seconds with **2 retries**, so a service must fail three checks in a row (about 3 minutes) before it is marked down. A single Wi-Fi hiccup does not page me. The service checks use `127.0.0.1` because Kuma runs on the host network (see below), so they test the service itself, not the network path to it.
@@ -76,4 +78,4 @@ Kuma runs **on** the server, so if the whole server dies (power loss, kernel pan
 
 - Off-box heartbeat for whole-server failures (above).
 - Prometheus + node_exporter + Grafana for metrics (CPU, RAM, disk, temperature), after the RAM upgrade.
-- A public status page in Kuma once a reverse proxy with HTTPS exists.
+- A status page in Kuma, now that it has an HTTPS address (`status.zulmei.com`, tailnet only).
